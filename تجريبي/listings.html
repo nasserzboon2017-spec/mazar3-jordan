@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جميع المزارع والشاليهات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        body { background: #f8faf9; color: #333; line-height: 1.6; }
+        .page-header { background: linear-gradient(135deg, #1a5f4a, #2d8a6e); color: white; padding: 40px 20px; text-align: center; }
+        .page-header h1 { font-size: clamp(1.6em, 4vw, 2.2em); margin-bottom: 8px; }
+        .page-header a { color: white; opacity: 0.9; text-decoration: none; font-weight: 600; }
+        .page-header a:hover { opacity: 1; text-decoration: underline; }
+        .section { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .farms-count { color: #666; margin-bottom: 20px; font-size: 1.05em; }
+        .farms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 25px; }
+        .farm-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .farm-image-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #e8f5f0; flex-shrink: 0; }
+        .farm-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+        .farm-image.image-fallback { object-fit: contain; padding: 20px; background: #e8f5f0; }
+        .farm-content { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+        .farm-title { font-size: 1.3em; color: #1a5f4a; font-weight: 800; margin-bottom: 8px; }
+        .farm-location { color: #666; margin-bottom: 12px; }
+        .price { background: #e8f5f0; color: #1a5f4a; padding: 8px 15px; border-radius: 10px; font-weight: 700; display: inline-block; margin-bottom: 12px; }
+        .btn { display: block; width: 100%; padding: 14px; text-align: center; text-decoration: none; border-radius: 12px; font-weight: 700; margin-bottom: 8px; border: none; cursor: pointer; font-size: 1em; font-family: inherit; }
+        .btn-whatsapp { background: #25d366; color: white; }
+        .btn-details { background: #f0f0f0; color: #333; border: 2px solid #e0e0e0; }
+        .features { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .feature-tag { background: #e8f5f0; color: #1a5f4a; padding: 5px 12px; border-radius: 15px; font-size: 0.85em; }
+        .loading, .empty-message, .error-message { text-align: center; padding: 40px 20px; color: #666; font-size: 1.1em; }
+        .error-message { color: #c62828; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e0e8e4; border-top-color: #1a5f4a; border-radius: 50%; animation: spin 1s linear infinite; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* فلاتر البحث والترشيح */
+        .filters-container {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            border: 1px solid #eef2f1;
+        }
+        .filters-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .filter-group label {
+            font-weight: 700;
+            color: #1a5f4a;
+            font-size: 0.9em;
+        }
+        .filter-group input[type="text"],
+        .filter-group select {
+            padding: 12px 15px;
+            border: 2px solid #e8f0ed;
+            border-radius: 12px;
+            font-size: 0.95em;
+            outline: none;
+            transition: all 0.3s;
+            background: #fcfdfe;
+            font-family: inherit;
+        }
+        .filter-group input[type="text"]:focus,
+        .filter-group select:focus {
+            border-color: #2d8a6e;
+            box-shadow: 0 0 0 3px rgba(45, 138, 110, 0.1);
+            background: white;
+        }
+        .price-slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .price-slider-wrap input[type="range"] {
+            flex: 1;
+            accent-color: #2d8a6e;
+            cursor: pointer;
+        }
+        #priceLabel {
+            font-weight: 700;
+            color: #2d8a6e;
+            min-width: 80px;
+            text-align: left;
+        }
+        .filter-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #e8f0ed;
+        }
+        .btn-reset {
+            background: #f5f7f6;
+            color: #555;
+            border: 1px solid #e0e6e4;
+            padding: 10px 20px;
+            font-size: 0.9em;
+            width: auto;
+            margin: 0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        .btn-reset:hover {
+            background: #e9eceb;
+            color: #333;
+        }
+        
+        .page-header {
+            position: relative;
+        }
+        .back-home {
+            position: absolute;
+            right: 20px;
+            top: 15px; /* ثابتة أعلى يمين الصفحة */
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 14px;
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-size: 0.88em;
+            z-index: 10;
+        }
+        .back-home:hover {
+            background: white;
+            color: #1a5f4a;
+        }
+        @media (max-width: 600px) {
+            .page-header {
+                padding: 60px 15px 25px 15px !important; /* زيادة الحشوة العلوية لمنع التداخل */
+            }
+            .back-home {
+                right: 12px;
+                top: 12px;
+                font-size: 0.82em;
+                padding: 5px 12px;
+            }
+        }
+
+        /* فلاتر الميزات كشريط تمرير أفقي مرن */
+        .features-filter-grid {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            padding: 5px 2px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch; /* تمرير سلس على نظام iOS */
+            /* إخفاء شريط التمرير لمتصفحات IE وEdge وFirefox */
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* إخفاء شريط التمرير لمتصفحات Chrome وSafari وOpera */
+        .features-filter-grid::-webkit-scrollbar {
+            display: none;
+        }
+
+        .feature-filter-btn {
+            background: #f8faf9;
+            color: #4a5568;
+            border: 2px solid #e8f0ed;
+            border-radius: 12px;
+            padding: 10px 18px; /* زيادة الحشوة الأفقية لتناسب الأزرار الأفقية */
+            font-size: 0.9em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 48px; /* سهلة الكبس على الموبايل */
+            font-family: inherit;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            flex-shrink: 0; /* منع انكماش الأزرار داخل الحاوية المرنة */
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .feature-filter-btn:hover {
+            border-color: #2d8a6e;
+            background: #e8f5f0;
+            color: #1a5f4a;
+            transform: translateY(-2px);
+        }
+
+        .feature-filter-btn:active {
+            transform: translateY(0);
+        }
+
+        .feature-filter-btn.active {
+            background: linear-gradient(135deg, #1a5f4a, #2d8a6e);
+            color: white;
+            border-color: #1a5f4a;
+            box-shadow: 0 4px 12px rgba(26, 95, 74, 0.25);
+            font-weight: 800; /* جعل الخط غامق عند التنشيط */
+        }
+
+        .feature-filter-btn .feature-icon {
+            font-size: 1.15em;
+        }
+
+        .feature-filter-btn .feature-text {
+            font-size: 0.88em;
+        }
+
+        @media (min-width: 768px) {
+            .features-filter-grid {
+                flex-wrap: wrap; /* العودة للالتفاف على الشاشات الكبيرة */
+                justify-content: flex-start;
+                overflow-x: visible;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <a href="index.html" class="back-home">🏠 العودة للرئيسية</a>
+        <h1>📋 جميع المزارع والشاليهات</h1>
+    </div>
+
+    <div class="section">
+        <!-- قسم البحث والفلترة -->
+        <div class="filters-container">
+            <div class="filters-wrapper">
+                <!-- مربع البحث النصي -->
+                <div class="filter-group">
+                    <label for="searchQuery">🔍 بحث بالاسم أو الموقع</label>
+                    <input type="text" id="searchQuery" placeholder="ابحث باسم المزرعة، موقعها، أو ميزاتها...">
+                </div>
+
+                <!-- فلترة حسب المحافظة -->
+                <div class="filter-group">
+                    <label for="filterRegion">📍 المحافظة</label>
+                    <select id="filterRegion">
+                        <option value="">كل المحافظات</option>
+                        <option value="عمان">عمان</option>
+                        <option value="البلقاء">البلقاء</option>
+                        <option value="جرش">جرش</option>
+                        <option value="عجلون">عجلون</option>
+                        <option value="إربد">إربد</option>
+                        <option value="مادبا">مادبا</option>
+                        <option value="العقبة">العقبة</option>
+                        <option value="الزرقاء">الزرقاء</option>
+                        <option value="الكرك">الكرك</option>
+                        <option value="الطفيلة">الطفيلة</option>
+                        <option value="معان">معان</option>
+                    </select>
+                </div>
+
+                <!-- فلترة حسب السعر نهاراً -->
+                <div class="filter-group">
+                    <label for="filterPrice">💰 الحد الأقصى للسعر (نهار)</label>
+                    <div class="price-slider-wrap">
+                        <input type="range" id="filterPrice" min="0" max="500" value="500" oninput="updatePriceLabel(this.value)">
+                        <span id="priceLabel">500 د.أ</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- فلترة حسب ميزات العقار كأزرار متجاوبة -->
+            <div class="filter-group features-filter-section" style="margin-top: 25px; padding-top: 20px; border-top: 1px dashed #e8f0ed;">
+                <label style="font-weight: 700; color: #1a5f4a; font-size: 0.95em; display: block; margin-bottom: 12px;">✨ فلترة حسب ميزات العقار</label>
+                <div class="features-filter-grid">
+                    <button type="button" class="feature-filter-btn" data-value="مسبح">
+                        <span class="feature-icon">🏊</span>
+                        <span class="feature-text">مسبح</span>
+                    </button>
+                    <button type="button" class="feature-filter-btn" data-value="شواية">
+                        <span class="feature-icon">🍢</span>
+                        <span class="feature-text">شواية</span>
+                    </button>
+                    <button type="button" class="feature-filter-btn" data-value="العاب">
+                        <span class="feature-icon">🎠</span>
+                        <span class="feature-text">ألعاب أطفال</span>
+                    </button>
+                    <button type="button" class="feature-filter-btn" data-value="جاكوزي">
+                        <span class="feature-icon">🛁</span>
+                        <span class="feature-text">جاكوزي</span>
+                    </button>
+                    <button type="button" class="feature-filter-btn" data-value="مطبخ">
+                        <span class="feature-icon">🍳</span>
+                        <span class="feature-text">مطبخ</span>
+                    </button>
+                    <button type="button" class="feature-filter-btn" data-value="حديقة">
+                        <span class="feature-icon">🌳</span>
+                        <span class="feature-text">حديقة</span>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-reset" onclick="resetFilters()">🔄 إعادة ضبط الفلاتر</button>
+            </div>
+        </div>
+
+        <p id="farmsCount" class="farms-count"></p>
+        <div id="farmsContainer" class="farms-grid">
+            <p class="loading"><span class="spinner"></span> جاري تحميل المزارع...</p>
+        </div>
+    </div>
+
+    <script src="js/farm-data.js"></script>
+    <script>
+        let allFarms = [];
+
+        async function initListingsPage() {
+            const container = document.getElementById('farmsContainer');
+            const countEl = document.getElementById('farmsCount');
+
+            try {
+                allFarms = await loadFarmsData();
+                window.__farmsData = allFarms;
+
+                // إعداد الحد الأقصى لمؤشر السعر بناءً على البيانات المتوفرة
+                setupPriceSlider(allFarms);
+
+                // استخراج المعاملات المرسلة عبر الرابط (URL Query Params)
+                parseQueryParams();
+
+                // تطبيق الفلاتر
+                applyFilters();
+
+                // تفعيل الفلترة المباشرة عند التغيير
+                setupFilterListeners();
+
+            } catch (err) {
+                countEl.textContent = '';
+                container.innerHTML = '<p class="error-message">❌ تعذر تحميل المزارع: ' + escapeHtml(err.message) + '</p>';
+                console.error(err);
+            }
+        }
+
+        function setupPriceSlider(farms) {
+            if (!farms.length) return;
+            const prices = farms.map(f => f.price_day).filter(p => p > 0);
+            const maxPrice = prices.length ? Math.max(...prices) : 500;
+            const priceSlider = document.getElementById('filterPrice');
+            priceSlider.max = maxPrice;
+            priceSlider.value = maxPrice;
+            updatePriceLabel(maxPrice);
+        }
+
+        function updatePriceLabel(val) {
+            document.getElementById('priceLabel').textContent = val + ' د.أ';
+        }
+
+        function parseQueryParams() {
+            const params = new URLSearchParams(window.location.search);
+            const region = params.get('region');
+            const query = params.get('q');
+            if (region) {
+                document.getElementById('filterRegion').value = region;
+            }
+            if (query) {
+                document.getElementById('searchQuery').value = query;
+            }
+        }
+
+        function setupFilterListeners() {
+            document.getElementById('searchQuery').addEventListener('input', applyFilters);
+            document.getElementById('filterRegion').addEventListener('change', applyFilters);
+            document.getElementById('filterPrice').addEventListener('input', applyFilters);
+            
+            // إضافة مستمعات النقر لأزرار الميزات
+            document.querySelectorAll('.feature-filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('active');
+                    applyFilters();
+                });
+            });
+        }
+
+        function applyFilters() {
+            const query = document.getElementById('searchQuery').value.toLowerCase().trim();
+            const region = document.getElementById('filterRegion').value;
+            const maxPrice = parseInt(document.getElementById('filterPrice').value) || Infinity;
+            
+            // استخراج الميزات النشطة
+            const activeBtns = Array.from(document.querySelectorAll('.feature-filter-btn.active'));
+            const activeFeatures = activeBtns.map(btn => btn.getAttribute('data-value').toLowerCase());
+ 
+            const filtered = allFarms.filter(farm => {
+                // 1. البحث بالكلمة المفتاحية في الاسم، الموقع، والوصف
+                const matchesQuery = !query || 
+                    (farm.name && farm.name.toLowerCase().includes(query)) ||
+                    (farm.location && farm.location.toLowerCase().includes(query)) ||
+                    (farm.description && farm.description.toLowerCase().includes(query));
+ 
+                // 2. الفلترة حسب المحافظة
+                const matchesRegion = !region || farm.region === region;
+ 
+                // 3. الفلترة حسب السعر
+                const matchesPrice = farm.price_day <= maxPrice;
+ 
+                // 4. الفلترة حسب الميزات (العقار يجب أن يحتوي على كل الميزات النشطة)
+                const matchesFeature = activeFeatures.length === 0 || 
+                    (farm.features && activeFeatures.every(feat => 
+                        farm.features.some(f => f.toLowerCase().includes(feat))
+                    ));
+ 
+                return matchesQuery && matchesRegion && matchesPrice && matchesFeature;
+            });
+
+            // تحديث عدد النتائج
+            const countEl = document.getElementById('farmsCount');
+            countEl.textContent = `عدد المزارع المطابقة: ${filtered.length} من أصل ${allFarms.length}`;
+
+            // عرض المزارع المفلترة
+            renderFarmsGrid('farmsContainer', filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchQuery').value = '';
+            document.getElementById('filterRegion').value = '';
+            
+            // إلغاء تحديد جميع أزرار الميزات
+            document.querySelectorAll('.feature-filter-btn').forEach(btn => btn.classList.remove('active'));
+             
+            // إعادة تعيين السعر للحد الأقصى
+            const prices = allFarms.map(f => f.price_day).filter(p => p > 0);
+            const maxPrice = prices.length ? Math.max(...prices) : 500;
+            const priceSlider = document.getElementById('filterPrice');
+            priceSlider.value = maxPrice;
+            updatePriceLabel(maxPrice);
+ 
+            applyFilters();
+        }
+
+        initListingsPage();
+    </script>
+</body>
+</html>

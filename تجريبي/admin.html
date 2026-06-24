@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍃 لوحة تحكم المزارع</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // 🔐 حماية لوحة التحكم - غيّر كلمة المرور هنا
+        const ADMIN_PASSWORD = "Salem1234@@";
+
+        const entered = prompt("🔐 أدخل كلمة مرور لوحة التحكم:");
+        if (entered !== ADMIN_PASSWORD) {
+            alert("❌ كلمة المرور خاطئة! غير مصرح لك بالدخول.");
+            window.location.href = "index.html";
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        :root { --primary: #1a5f4a; --primary-light: #2d8a6e; --primary-dark: #134a3a; --accent: #e8f5f0; --text: #333; --text-light: #666; --white: #ffffff; --shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        body { background: #f5f7f6; color: var(--text); line-height: 1.6; }
+        .header { background: linear-gradient(135deg, var(--primary-dark), var(--primary-light)); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: clamp(1.5em, 4vw, 2em); font-weight: 800; }
+        .header p { opacity: 0.9; margin-top: 5px; }
+        .header a { color: white; opacity: 0.85; font-size: 0.9em; text-decoration: none; }
+        .tabs { display: flex; justify-content: center; gap: 10px; padding: 20px; background: white; box-shadow: var(--shadow); flex-wrap: wrap; }
+        .tab { padding: 12px 24px; border-radius: 25px; cursor: pointer; font-weight: 700; transition: all 0.3s; border: 2px solid var(--primary-light); background: white; color: var(--primary); }
+        .tab.active { background: var(--primary-light); color: white; }
+        .tab:hover { transform: translateY(-2px); }
+        .content { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .form-section { background: white; padding: 30px; border-radius: 20px; box-shadow: var(--shadow); margin-bottom: 30px; }
+        .form-section h2 { color: var(--primary-dark); margin-bottom: 20px; font-size: 1.5em; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-weight: 700; color: var(--primary-dark); }
+        input, select, textarea { padding: 14px; border: 2px solid #e0e8e4; border-radius: 12px; font-size: 1em; transition: border-color 0.3s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+        textarea { min-height: 100px; resize: vertical; }
+        .image-upload { border: 3px dashed #e0e8e4; border-radius: 15px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .image-upload:hover { border-color: var(--primary-light); background: var(--accent); }
+        .image-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin-top: 20px; }
+        .image-preview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+        .btn { padding: 15px 30px; border-radius: 12px; border: none; font-weight: 700; font-size: 1em; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: var(--primary-light); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-success { background: #25d366; color: white; }
+        .btn-success:hover { background: #128c7e; }
+        .btn-secondary { background: var(--accent); color: var(--primary-dark); }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+        .farms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
+        .farm-item { background: white; border-radius: 15px; padding: 20px; box-shadow: var(--shadow); }
+        .farm-item-image-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; margin-bottom: 15px; background: var(--accent); }
+        .farm-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+        .farm-item img.image-fallback { object-fit: contain; padding: 10px; }
+        .farm-item h3 { color: var(--primary-dark); margin-bottom: 8px; }
+        .farm-item .price { color: var(--primary-light); font-weight: 700; font-size: 1.2em; }
+        .farm-item .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .farm-item .actions button { flex: 1; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
+        .btn-edit { background: var(--accent); color: var(--primary-dark); }
+        .btn-delete { background: #ffebee; color: #c62828; }
+        .hidden { display: none; }
+        .status-msg { text-align: center; padding: 15px; border-radius: 12px; margin: 15px 0; font-weight: 600; }
+        .status-success { background: #e8f5e9; color: #2e7d32; }
+        .status-error { background: #ffebee; color: #c62828; }
+        .loading { text-align: center; padding: 40px; color: #666; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e0e8e4; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🍃 لوحة تحكم المزارع</h1>
+        <p>أضف مزارعك وصورك — البيانات تُحفظ في Supabase مباشرة</p>
+        <p style="margin-top: 8px;"><a href="index.html">← العودة للموقع</a></p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" data-tab="add" onclick="showTab('add', this)">➕ إضافة مزرعة</div>
+        <div class="tab" data-tab="list" onclick="showTab('list', this)">📋 المزارع</div>
+    </div>
+
+    <div class="content">
+
+        <div id="add-tab" class="tab-content">
+            <div class="form-section">
+                <h2>📝 بيانات المزرعة</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>اسم المزرعة *</label>
+                        <input type="text" id="farmName" placeholder="مثال: شاليه نايا">
+                    </div>
+                    <div class="form-group">
+                        <label>الموقع</label>
+                        <input type="text" id="farmLocation" placeholder="مثال: البحر الميت">
+                    </div>
+                    <div class="form-group">
+                        <label>المحافظة</label>
+                        <select id="farmRegion">
+                            <option value="">اختر المحافظة</option>
+                            <option value="العقبة">العقبة</option>
+                            <option value="عمان">عمان</option>
+                            <option value="الزرقاء">الزرقاء</option>
+                            <option value="إربد">إربد</option>
+                            <option value="جرش">جرش</option>
+                            <option value="عجلون">عجلون</option>
+                            <option value="مادبا">مادبا</option>
+                            <option value="الكرك">الكرك</option>
+                            <option value="الطفيلة">الطفيلة</option>
+                            <option value="معان">معان</option>
+                            <option value="البلقاء">البلقاء</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>السعة (عدد الأشخاص)</label>
+                        <input type="text" id="farmCapacity" placeholder="مثال: 10-20 أشخاص">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار الأحد-خميس</label>
+                        <input type="number" id="priceDay" placeholder="70">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل الأحد-خميس</label>
+                        <input type="number" id="priceNight" placeholder="50">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار الجمعة</label>
+                        <input type="number" id="priceFriDay" placeholder="150">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل الجمعة</label>
+                        <input type="number" id="priceFriNight" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار السبت</label>
+                        <input type="number" id="priceSatDay" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل السبت</label>
+                        <input type="number" id="priceSatNight" placeholder="80">
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الواتساب</label>
+                        <input type="text" id="farmWhatsapp" placeholder="962791234567">
+                    </div>
+                    <div class="form-group full">
+                        <label>وصف المزرعة</label>
+                        <textarea id="farmDescription" placeholder="اكتب وصف تفصيلي للمزرعة..."></textarea>
+                    </div>
+                    <div class="form-group full">
+                        <label>الميزات (مفصولة بفواصل)</label>
+                        <input type="text" id="farmFeatures" placeholder="مسبح خاص, 3 غرف نوم, مطبخ متكامل, شواية">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>📸 الصور</h2>
+                <div class="image-upload" onclick="document.getElementById('imageInput').click()">
+                    <div style="font-size: 3em;">📁</div>
+                    <p style="font-weight: 700; color: var(--primary-dark); margin: 10px 0;">اضغط هنا لرفع الصور (حتى 20 صورة)</p>
+                    <p style="color: var(--text-light);">الصورة الأولى ستكون الرئيسية</p>
+                    <input type="file" id="imageInput" multiple accept="image/*" style="display: none;" onchange="previewImages(event)">
+                </div>
+                <div class="form-group image-url-input full" style="margin-top: 15px;">
+                    <label>أو أدخل رابط الصورة الرئيسية</label>
+                    <input type="url" id="imageUrl" placeholder="https://example.com/image.jpg">
+                </div>
+                <div class="image-preview" id="imagePreview"></div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="addFarm()" id="saveBtn">💾 حفظ المزرعة</button>
+                <button class="btn btn-secondary" onclick="resetForm()">🔄 إفراغ</button>
+            </div>
+            <div id="saveStatus"></div>
+        </div>
+
+        <div id="list-tab" class="tab-content hidden">
+            <div id="listStatus"></div>
+            <div class="farms-list" id="farmsList"></div>
+        </div>
+
+    </div>
+
+    <script src="js/farm-data.js"></script>
+    <script>
+        let farms = [];
+        let currentImages = [];
+        let editingId = null;
+
+        function showTab(tab, tabEl) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+
+            const activeTab = tabEl || document.querySelector(`.tab[data-tab="${tab}"]`);
+            if (activeTab) activeTab.classList.add('active');
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+
+            if (tab === 'list') renderFarmsList();
+        }
+
+        function setStatus(id, msg, type) {
+            const el = document.getElementById(id);
+            el.className = `status-msg status-${type}`;
+            el.innerHTML = msg;
+        }
+
+        function previewImages(event) {
+            const files = Array.from(event.target.files || []);
+            const preview = document.getElementById('imagePreview');
+            preview.innerHTML = '';
+            currentImages = [];
+
+            const maxFiles = Math.min(files.length, 20);
+            let loaded = 0;
+            const results = new Array(maxFiles);
+
+            for (let i = 0; i < maxFiles; i++) {
+                const reader = new FileReader();
+                const index = i;
+                reader.onload = function(e) {
+                    results[index] = e.target.result;
+                    loaded++;
+                    if (loaded === maxFiles) {
+                        currentImages = results.filter(Boolean);
+                        preview.innerHTML = currentImages.map((src, idx) =>
+                            `<img src="${src}" alt="صورة ${idx + 1}">`
+                        ).join('');
+                    }
+                };
+                reader.readAsDataURL(files[i]);
+            }
+        }
+
+        async function getImageData() {
+            const urlInput = document.getElementById('imageUrl').value.trim();
+            const fileInput = document.getElementById('imageInput');
+            const files = Array.from(fileInput.files || []);
+
+            if (files.length > 0) {
+                setStatus('saveStatus', '<span class="spinner"></span> جاري رفع الصور على Supabase...', 'success');
+                const urls = await uploadAllImages(files);
+                return { images: urls, main_image: urls[0] };
+            }
+
+            // إذا كنا في وضع التعديل ولم يتم رفع ملفات جديدة
+            if (editingId) {
+                const originalFarm = farms.find(f => f.id === editingId);
+                if (originalFarm && urlInput === originalFarm.main_image) {
+                    // نحتفظ بجميع الصور الحالية للألبوم
+                    return { images: originalFarm.images || [], main_image: originalFarm.main_image };
+                }
+            }
+
+            if (urlInput) {
+                return { images: [urlInput], main_image: urlInput };
+            }
+
+            return { images: [], main_image: '' };
+        }
+
+        async function addFarm() {
+            const name = document.getElementById('farmName').value.trim();
+            if (!name) {
+                setStatus('saveStatus', '❌ يرجى إدخال اسم المزرعة', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '⏳ جاري الحفظ...';
+
+            try {
+                const imageData = await getImageData();
+
+                const farmData = {
+                    name,
+                    location: document.getElementById('farmLocation').value,
+                    region: document.getElementById('farmRegion').value,
+                    capacity: document.getElementById('farmCapacity').value,
+                    price_day: parseInt(document.getElementById('priceDay').value) || 0,
+                    price_night: parseInt(document.getElementById('priceNight').value) || 0,
+                    price_fri_day: parseInt(document.getElementById('priceFriDay').value) || 0,
+                    price_fri_night: parseInt(document.getElementById('priceFriNight').value) || 0,
+                    price_sat_day: parseInt(document.getElementById('priceSatDay').value) || 0,
+                    price_sat_night: parseInt(document.getElementById('priceSatNight').value) || 0,
+                    whatsapp: document.getElementById('farmWhatsapp').value,
+                    description: document.getElementById('farmDescription').value,
+                    features: document.getElementById('farmFeatures').value.split(/[,،]/).map(f => f.trim()).filter(Boolean),
+                    images: imageData.images,
+                    main_image: imageData.main_image
+                };
+
+                if (editingId) {
+                    const originalFarm = farms.find(f => f.id === editingId);
+                    const oldImages = originalFarm ? (originalFarm.images || []) : [];
+                    await updateFarmInSupabase(editingId, farmData, oldImages);
+                    setStatus('saveStatus', '✅ تم تحديث المزرعة بنجاح!', 'success');
+                } else {
+                    await addFarmToSupabase(farmData);
+                    setStatus('saveStatus', '✅ تم إضافة المزرعة بنجاح!', 'success');
+                }
+
+                resetForm();
+                setTimeout(() => showTab('list'), 1000);
+
+            } catch (err) {
+                console.error(err);
+                setStatus('saveStatus', '❌ خطأ: ' + err.message, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 حفظ المزرعة';
+            }
+        }
+
+        function resetForm() {
+            document.querySelectorAll('#add-tab input:not([type=file]), #add-tab textarea, #add-tab select').forEach(el => {
+                if (el.type !== 'file') el.value = '';
+            });
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('imageInput').value = '';
+            currentImages = [];
+            editingId = null;
+            document.getElementById('saveBtn').textContent = '💾 حفظ المزرعة';
+        }
+
+        async function renderFarmsList() {
+            const container = document.getElementById('farmsList');
+            const statusEl = document.getElementById('listStatus');
+
+            statusEl.innerHTML = '<div class="loading"><span class="spinner"></span> جاري تحميل المزارع من Supabase...</div>';
+
+            try {
+                farms = await loadFarmsData();
+                statusEl.innerHTML = '';
+
+                if (!farms.length) {
+                    container.innerHTML = '<p style="text-align:center;padding:40px;color:#666;">لا توجد مزارع. أضف مزرعة جديدة.</p>';
+                    return;
+                }
+
+                container.innerHTML = farms.map((farm, index) => {
+                    const imgSrc = toDeployUrl(farm.main_image);
+                    return `
+                    <div class="farm-item">
+                        <div class="farm-item-image-wrap">
+                            <img src="${imgSrc}" alt="${farm.name}" 
+                                 loading="lazy" onerror="handleImageError(this)">
+                        </div>
+                        <h3>${farm.name}</h3>
+                        <p>📍 ${farm.location}${farm.region ? ' - ' + farm.region : ''}</p>
+                        <p class="price">💰 ${farm.price_day} د.أ/نهار</p>
+                        <div class="actions">
+                            <button class="btn-edit" onclick="editFarm(${index})">✏️ تعديل</button>
+                            <button class="btn-delete" onclick="deleteFarm(${index})">🗑️ حذف</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                statusEl.innerHTML = '<div class="status-msg status-error">❌ تعذر تحميل المزارع: ' + err.message + '</div>';
+            }
+        }
+
+        async function deleteFarm(index) {
+            if (!confirm('هل أنت متأكد من الحذف؟')) return;
+
+            const farm = farms[index];
+            try {
+                await deleteFarmFromSupabase(farm.id, farm.images);
+                await renderFarmsList();
+                setStatus('listStatus', '✅ تم الحذف من Supabase', 'success');
+            } catch (err) {
+                setStatus('listStatus', '❌ خطأ في الحذف: ' + err.message, 'error');
+            }
+        }
+
+        async function editFarm(index) {
+            const farm = farms[index];
+            editingId = farm.id;
+
+            document.getElementById('farmName').value = farm.name || '';
+            document.getElementById('farmLocation').value = farm.location || '';
+            document.getElementById('farmRegion').value = farm.region || '';
+            document.getElementById('farmCapacity').value = farm.capacity || '';
+            document.getElementById('priceDay').value = farm.price_day || '';
+            document.getElementById('priceNight').value = farm.price_night || '';
+            document.getElementById('priceFriDay').value = farm.price_fri_day || '';
+            document.getElementById('priceFriNight').value = farm.price_fri_night || '';
+            document.getElementById('priceSatDay').value = farm.price_sat_day || '';
+            document.getElementById('priceSatNight').value = farm.price_sat_night || '';
+            document.getElementById('farmWhatsapp').value = farm.whatsapp || '';
+            document.getElementById('farmDescription').value = farm.description || '';
+            document.getElementById('farmFeatures').value = (farm.features || []).join(', ');
+
+            currentImages = [];
+            document.getElementById('imageUrl').value = farm.main_image || '';
+            document.getElementById('imagePreview').innerHTML = (farm.images || []).map(img => 
+                `<img src="${toDeployUrl(img)}" onerror="handleImageError(this)">`
+            ).join('');
+
+            document.getElementById('saveBtn').textContent = '💾 تحديث المزرعة';
+            showTab('add', document.querySelector('.tab[data-tab="add"]'));
+        }
+    </script>
+
+</body>
+</html>

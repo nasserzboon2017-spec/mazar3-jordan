@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مزارع للإيجار اليومي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        body { background: #f8faf9; color: #333; line-height: 1.6; }
+        .hero { background: linear-gradient(135deg, #1a5f4a, #2d8a6e); color: white; padding: 80px 20px; text-align: center; }
+        .hero h1 { font-size: clamp(2em, 5vw, 3em); font-weight: 800; margin-bottom: 15px; }
+        .hero p { font-size: 1.2em; opacity: 0.9; margin-bottom: 30px; }
+        .hero-buttons { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-top: 25px; }
+        .hero-btn { padding: 12px 30px; border-radius: 30px; text-decoration: none; font-weight: 700; font-size: 1.05em; transition: all 0.3s; }
+        .hero-btn-primary { background: white; color: #1a5f4a; }
+        .hero-btn-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .hero-btn-secondary { background: transparent; color: white; border: 2px solid white; }
+        .hero-btn-secondary:hover { background: white; color: #1a5f4a; }
+
+        /* ويدجت البحث البارز */
+        .search-widget {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        .search-form {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .search-input-group {
+            flex: 2;
+            min-width: 200px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 5px 15px;
+            position: relative;
+        }
+        .search-input-group.select-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        .search-icon {
+            font-size: 1.1em;
+            margin-left: 10px;
+            color: #2d8a6e;
+        }
+        .search-input-group input,
+        .search-input-group select {
+            border: none;
+            outline: none;
+            width: 100%;
+            padding: 10px 0;
+            font-size: 1em;
+            color: #333;
+            background: transparent;
+            font-family: inherit;
+        }
+        .search-input-group select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%232d8a6e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m1 1 4 4 4-4'/></svg>");
+            background-repeat: no-repeat;
+            background-position: left 5px center;
+            background-size: 12px;
+            padding-left: 20px;
+        }
+        .search-submit-btn {
+            background: #ffffff;
+            color: #1a5f4a;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1.05em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .search-submit-btn:hover {
+            background: #e9f7ef;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .section { max-width: 1200px; margin: 60px auto; padding: 0 20px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
+        .section-title { font-size: 1.8em; color: #1a5f4a; font-weight: 800; }
+        .view-all { color: #2d8a6e; text-decoration: none; font-weight: 700; }
+        .view-all:hover { text-decoration: underline; }
+        .farms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 25px; }
+        .farm-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; transition: transform 0.3s; }
+        .farm-card:hover { transform: translateY(-5px); }
+        .farm-image-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #e8f5f0; }
+        .farm-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+        .farm-image.image-fallback { object-fit: contain; padding: 20px; }
+        .farm-content { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+        .farm-title { font-size: 1.2em; color: #1a5f4a; font-weight: 800; margin-bottom: 8px; }
+        .farm-location { color: #666; margin-bottom: 12px; font-size: 0.95em; }
+        .price { background: #e8f5f0; color: #1a5f4a; padding: 8px 15px; border-radius: 10px; font-weight: 700; display: inline-block; margin-bottom: 12px; font-size: 0.95em; }
+        .btn { display: block; width: 100%; padding: 12px; text-align: center; text-decoration: none; border-radius: 10px; font-weight: 700; margin-bottom: 8px; border: none; cursor: pointer; font-size: 0.95em; }
+        .btn-whatsapp { background: #25d366; color: white; }
+        .btn-details { background: #f0f0f0; color: #333; }
+        .features { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .feature-tag { background: #e8f5f0; color: #1a5f4a; padding: 4px 10px; border-radius: 12px; font-size: 0.8em; }
+        .loading, .empty-message, .error-message { text-align: center; padding: 40px; color: #666; }
+        .error-message { color: #c62828; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e0e8e4; border-top-color: #1a5f4a; border-radius: 50%; animation: spin 1s linear infinite; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        footer { background: #1a5f4a; color: white; text-align: center; padding: 30px; margin-top: 60px; }
+        footer a { color: #a8e6cf; text-decoration: none; }
+         
+    </style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7E35RSXXE8"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-7E35RSXXE8');
+// كود تتبع كبسة الواتساب للمزارع الديناميكية
+document.addEventListener('click', function(e) {
+  // بنشيك إذا الكبسة تمت على زر الواتساب أو أي عنصر جواته
+  if (e.target && e.target.closest('.btn-whatsapp')) {
+    gtag('event', 'whatsapp_click', {
+      'event_category': 'Engagement',
+      'event_label': 'طلب حجز مزرعة'
+    });
+  }
+});
+</script>
+</head>
+<body>
+
+    <div class="hero">
+        <h1>🍃 مزارع للإيجار اليومي</h1>
+        <p>استمتع بأجمل المزارع والشاليهات في الأردن</p>
+        
+        <!-- ويدجت البحث في الصفحة الرئيسية -->
+        <div class="search-widget">
+            <form action="listings.html" method="GET" class="search-form">
+                <div class="search-input-group">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" name="q" placeholder="ابحث باسم المزرعة، مسبح، شاليه...">
+                </div>
+                <div class="search-input-group select-group">
+                    <span class="search-icon">📍</span>
+                    <select name="region">
+                        <option value="">كل المحافظات</option>
+                        <option value="عمان">عمان</option>
+                        <option value="البلقاء">البلقاء</option>
+                        <option value="جرش">جرش</option>
+                        <option value="عجلون">عجلون</option>
+                        <option value="إربد">إربد</option>
+                        <option value="مادبا">مادبا</option>
+                        <option value="العقبة">العقبة</option>
+                        <option value="الزرقاء">الزرقاء</option>
+                        <option value="الكرك">الكرك</option>
+                        <option value="الطفيلة">الطفيلة</option>
+                        <option value="معان">معان</option>
+                    </select>
+                </div>
+                <button type="submit" class="search-submit-btn">ابحث الآن</button>
+            </form>
+        </div>
+
+        <div class="hero-buttons">
+            <a href="listings.html" class="hero-btn hero-btn-primary">🔍 استعراض كل المزارع</a>
+            <a href="partners.html" class="hero-btn hero-btn-secondary">🤝 بوابة مالك العقار</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h2 class="section-title">⭐ مزارع مميزة</h2>
+            <a href="listings.html" class="view-all">عرض الكل ←</a>
+        </div>
+        <div id="featuredFarms" class="farms-grid">
+            <p class="loading"><span class="spinner"></span> جاري تحميل المزارع...</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>📞 للحجز والاستفسار: <a href="https://wa.me/962791234567">واتساب</a></p>
+        <p style="margin-top: 10px; font-size: 0.95em;"><a href="partners.html" style="color: #a8e6cf; font-weight: 700; text-decoration: none;">🤝 بوابة مالك العقار</a></p>
+        <p style="margin-top: 10px; opacity: 0.8; font-size: 0.9em;">© 2026 مزارع للإيجار اليومي</p>
+    </footer>
+
+    <script src="js/farm-data.js"></script>
+    <script>
+        async function initHomePage() {
+            const container = document.getElementById('featuredFarms');
+
+            try {
+                const farms = await loadFarmsData();
+                window.__farmsData = farms;
+                renderFarmsGrid('featuredFarms', farms.slice(0, 3));
+            } catch (err) {
+                container.innerHTML = '<p class="error-message">❌ تعذر تحميل المزارع: ' + escapeHtml(err.message) + '</p>';
+                console.error(err);
+            }
+        }
+
+        initHomePage();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤝 بوابة مالك العقار</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        :root { 
+            --primary: #1a5f4a; 
+            --primary-light: #2d8a6e; 
+            --primary-dark: #134a3a; 
+            --accent: #e8f5f0; 
+            --text: #333; 
+            --text-light: #666; 
+            --white: #ffffff; 
+            --shadow: 0 10px 30px rgba(0,0,0,0.06); 
+            --border-radius: 16px;
+        }
+        body { background: #f5f7f6; color: var(--text); line-height: 1.6; }
+        
+        .header { 
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-light)); 
+            color: white; 
+            padding: 30px 20px; 
+            text-align: center; 
+            position: relative;
+        }
+        .header h1 { font-size: clamp(1.6em, 4vw, 2.2em); font-weight: 800; }
+        .header p { opacity: 0.9; margin-top: 5px; font-size: 1.05em; }
+        
+        .back-home {
+            position: absolute;
+            right: 20px;
+            top: 15px; /* ثابتة أعلى يمين الصفحة */
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 14px;
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-size: 0.88em;
+            z-index: 10;
+        }
+        .back-home:hover {
+            background: white;
+            color: var(--primary);
+        }
+        @media (max-width: 600px) {
+            .header {
+                padding: 50px 15px 20px 15px !important; /* زيادة الحشوة العلوية لمنع التداخل */
+            }
+            .back-home {
+                right: 12px;
+                top: 12px;
+                font-size: 0.82em;
+                padding: 5px 12px;
+            }
+        }
+
+        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+
+        /* كارت المصادقة (تسجيل الدخول / تسجيل جديد) */
+        .auth-card {
+            background: var(--white);
+            max-width: 520px;
+            margin: 0 auto;
+            border-radius: var(--border-radius);
+            padding: 35px;
+            box-shadow: var(--shadow);
+            border: 1px solid #eef2f1;
+        }
+        .auth-tabs {
+            display: flex;
+            border-bottom: 2px solid #eef2f1;
+            margin-bottom: 25px;
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: all 0.3s;
+            font-size: 1.1em;
+        }
+        .auth-tab.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-weight: 700; color: var(--primary-dark); font-size: 0.95em; }
+        input, select, textarea { 
+            padding: 14px; 
+            border: 2px solid #e0e8e4; 
+            border-radius: 12px; 
+            font-size: 1em; 
+            transition: all 0.3s; 
+            outline: none;
+            background: #fdfefe;
+        }
+        input:focus, select:focus, textarea:focus { 
+            border-color: var(--primary-light); 
+            box-shadow: 0 0 0 3px rgba(45, 138, 110, 0.1);
+            background: white;
+        }
+        textarea { min-height: 100px; resize: vertical; }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .checkbox-group input {
+            margin-top: 5px;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+        .checkbox-group label {
+            font-weight: 500;
+            color: #444;
+            font-size: 0.9em;
+            cursor: pointer;
+            line-height: 1.5;
+        }
+
+        .policy-box {
+            background: #f8faf9; 
+            padding: 15px; 
+            border-radius: 12px; 
+            font-size: 0.82em; 
+            color: #555; 
+            max-height: 150px; 
+            overflow-y: auto; 
+            margin-bottom: 20px; 
+            border: 1px solid #e0e6e4;
+        }
+        .policy-box p { font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+        .policy-box ul { margin-right: 15px; }
+        .policy-box li { margin-bottom: 4px; }
+
+        .field-hint {
+            font-size: 0.85em;
+            color: var(--text-light);
+            margin-top: -4px;
+        }
+
+        .btn { 
+            display: block;
+            width: 100%;
+            padding: 14px; 
+            border-radius: 12px; 
+            border: none; 
+            font-weight: 700; 
+            font-size: 1.05em; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            text-align: center;
+            text-decoration: none;
+        }
+        .btn-primary { background: var(--primary-light); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-secondary { background: var(--accent); color: var(--primary-dark); }
+        .btn-secondary:hover { background: #d7ede4; }
+        .btn-danger { background: #ffebee; color: #c62828; }
+        .btn-danger:hover { background: #ffcdd2; }
+        
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 25px; }
+        .btn-group button { flex: 1; min-width: 150px; }
+
+        .status-msg { 
+            text-align: center; 
+            padding: 15px; 
+            border-radius: 12px; 
+            margin: 15px 0; 
+            font-weight: 600; 
+            font-size: 0.95em;
+        }
+        .status-success { background: #e8f5e9; color: #2e7d32; }
+        .status-error { background: #ffebee; color: #c62828; }
+
+        /* واجهة لوحة التحكم */
+        .dashboard-header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid #eef2f1;
+        }
+        .dashboard-info h2 { color: var(--primary-dark); font-weight: 800; font-size: 1.4em; }
+        .dashboard-info p { color: var(--text-light); margin-top: 4px; }
+        .btn-logout { width: auto; padding: 10px 20px; font-size: 0.9em; margin: 0; }
+
+        .section-title { 
+            color: var(--primary-dark); 
+            font-weight: 800; 
+            font-size: 1.3em; 
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* فارم كارد للمالك */
+        .my-farm-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #eef2f1;
+            margin-bottom: 30px;
+        }
+        .farm-hero-image {
+            width: 100%;
+            height: 320px;
+            object-fit: cover;
+            background: #e8f5f0;
+        }
+        .farm-details-body { padding: 30px; }
+        .farm-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+            padding: 20px 0;
+            border-top: 1px dashed #e2e8f0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .farm-form-section {
+            background: white;
+            padding: 35px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            border: 1px solid #eef2f1;
+            margin-top: 30px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .image-upload-area {
+            border: 3px dashed #e0e8e4;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .image-upload-area:hover {
+            border-color: var(--primary-light);
+            background: var(--accent);
+        }
+        .image-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .image-preview-grid img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .limit-alert {
+            background: #fff9db;
+            border-right: 4px solid #f59f00;
+            color: #8a6d1c;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            margin-bottom: 25px;
+        }
+
+        .hidden { display: none !important; }
+        .loading { text-align: center; padding: 40px; color: var(--text-light); }
+        .spinner { 
+            display: inline-block; 
+            width: 25px; 
+            height: 25px; 
+            border: 3px solid #e0e8e4; 
+            border-top-color: var(--primary); 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+            margin-left: 10px; 
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* حقل الهاتف ورمز الدولة */
+        .phone-input-container {
+            display: flex;
+            gap: 10px;
+            direction: ltr;
+        }
+        .phone-input-container select {
+            flex: 0 0 130px;
+            background-color: #fdfefe;
+            text-align: center;
+            padding: 14px 10px;
+            font-size: 0.95em;
+            cursor: pointer;
+        }
+        .phone-input-container input {
+            flex: 1;
+            text-align: left;
+            padding: 14px;
+            direction: ltr;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="index.html" class="back-home">🏠 العودة للموقع</a>
+        <h1>🤝 بوابة مالك العقار</h1>
+        <p>قم بإضافة وإدارة إعلان مزرعتك وعرضها للمستأجرين</p>
+    </div>
+
+    <div class="container">
+        
+        <!-- ================= 1. واجهة تسجيل الدخول والتسجيل ================= -->
+        <div id="authView" class="auth-card">
+            <div class="auth-tabs">
+                <div id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">تسجيل دخول</div>
+                <div id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">إنشاء حساب جديد</div>
+            </div>
+
+            <!-- ===== حقول تسجيل الدخول ===== -->
+            <div id="loginFields">
+                <div class="form-group">
+                    <label>البريد الإلكتروني أو رقم الواتساب *</label>
+                    <div class="phone-input-container">
+                        <select id="authCountryCode">
+                            <option value="+962" selected>🇯🇴 +962</option>
+                            <option value="+966">🇸🇦 +966</option>
+                            <option value="+971">🇦🇪 +971</option>
+                            <option value="+970">🇵🇸 +970</option>
+                            <option value="+20">🇪🇬 +20</option>
+                            <option value="+965">🇰🇼 +965</option>
+                            <option value="+974">🇶🇦 +974</option>
+                            <option value="+968">🇴🇲 +968</option>
+                            <option value="+973">🇧🇭 +973</option>
+                        </select>
+                        <input type="text" id="authLoginId" placeholder="example@gmail.com أو 790000000" autocomplete="username">
+                    </div>
+                    <span class="field-hint">أدخل بريدك الإلكتروني، أو رقم الواتساب إذا أنشأت حساباً سابقاً برقم الهاتف.</span>
+                </div>
+            </div>
+
+            <!-- ===== حقول إنشاء حساب (تظهر عند التسجيل فقط) ===== -->
+            <div id="registerFields" class="hidden">
+                <div class="form-group">
+                    <label>الاسم الكامل *</label>
+                    <input type="text" id="authOwnerName" placeholder="مثال: أحمد محمد" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني *</label>
+                    <input type="email" id="authEmail" placeholder="example@gmail.com" autocomplete="email">
+                    <span class="field-hint">يُستخدم لتسجيل الدخول واستعادة الحساب.</span>
+                </div>
+                <div class="form-group">
+                    <label>رقم الواتساب للحجز *</label>
+                    <div class="phone-input-container">
+                        <select id="authWhatsappCode">
+                            <option value="+962" selected>🇯🇴 +962</option>
+                            <option value="+966">🇸🇦 +966</option>
+                            <option value="+971">🇦🇪 +971</option>
+                            <option value="+970">🇵🇸 +970</option>
+                            <option value="+20">🇪🇬 +20</option>
+                            <option value="+965">🇰🇼 +965</option>
+                            <option value="+974">🇶🇦 +974</option>
+                            <option value="+968">🇴🇲 +968</option>
+                            <option value="+973">🇧🇭 +973</option>
+                        </select>
+                        <input type="tel" id="authWhatsappPhone" placeholder="790000000" autocomplete="tel">
+                    </div>
+                    <span class="field-hint">يظهر للزوار للتواصل والحجز عبر واتساب.</span>
+                </div>
+            </div>
+
+            <!-- كلمة المرور -->
+            <div class="form-group">
+                <label>كلمة المرور *</label>
+                <input type="password" id="authPassword" placeholder="6 أحرف على الأقل" autocomplete="current-password">
+            </div>
+
+            <div id="confirmPasswordGroup" class="form-group hidden">
+                <label>تأكيد كلمة المرور *</label>
+                <input type="password" id="authPasswordConfirm" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password">
+            </div>
+
+            <!-- الشروط والسياسات (تظهر فقط في التسجيل) -->
+            <div id="policyContainer" class="hidden">
+                <div class="policy-box">
+                    <p>📜 سياسة وشروط نشر الإعلانات الملكية وموافقة رفع البيانات:</p>
+                    <ul>
+                        <li><strong>تفويض العرض:</strong> أقر بأنني المالك القانوني للمزرعة أو المفوض الرسمي بالإعلان عنها، وأمنح الموقع إذناً كاملاً بعرض الصور والبيانات للعامة.</li>
+                        <li><strong>صحة البيانات:</strong> ألتزم بتقديم أسعار حقيقية، ومعلومات دقيقة وخالية من التضليل تشمل الخدمات والقدرة الاستيعابية.</li>
+                        <li><strong>إخلاء المسؤولية:</strong> يخلي الموقع مسؤوليته التامة عن أي تعاملات مالية أو خلافات أو إلغاء حجوزات تتم بين المالك والمستأجر.</li>
+                        <li><strong>إعلان واحد فقط:</strong> يُسمح لكل حساب مالك عقار بإدراج إعلان واحد فقط لمزرعة واحدة كحد أقصى.</li>
+                        <li><strong>موافقة رفع البيانات على SUPBASE:</strong> أوافق بصفتي المالك الشرعي على رفع وحفظ بيانات المزرعة، وموقعها، وتفاصيل الأسعار، والصور المرفقة، ورقم الهاتف على خوادم وقواعد بيانات موقع SUPBASE لتشغيل الخدمة وعرضها للمستأجرين.</li>
+                    </ul>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="policyAgreement">
+                    <label for="policyAgreement">أوافق بصفتي المالك الشرعي على شروط وسياسات نشر الملكية بالموقع وتفويض عرضها بالكامل، وأوافق على رفع وحفظ بيانات المزرعة وصورها على موقع SUPBASE *</label>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="authSubmitBtn" onclick="handleAuth()">دخول</button>
+            
+            <div id="authStatus"></div>
+        </div>
+
+        <!-- ================= 2. واجهة لوحة التحكم للشركاء ================= -->
+        <div id="dashboardView" class="hidden">
+            <div class="dashboard-header">
+                <div class="dashboard-info">
+                    <h2 id="welcomeMsg">مرحباً بك شريكنا العزيز!</h2>
+                    <p id="ownerWhatsappDisplay">رقم الواتساب المسجل: </p>
+                </div>
+                <button class="btn btn-secondary btn-logout" onclick="handleLogout()">تسجيل خروج</button>
+            </div>
+
+            <!-- حالة الإعلان الحالي والتحقق من الحد الأقصى -->
+            <div id="farmStatusSection">
+                <div id="loadingFarms" class="loading">
+                    <span class="spinner"></span> جاري استرجاع بيانات مزرعتك...
+                </div>
+
+                <div id="noFarmsSection" class="hidden">
+                    <div class="limit-alert" style="background: #e8f5f0; border-color: #2d8a6e; color: #1a5f4a;">
+                        📢 لم تقم بإضافة أي مزرعة بعد. يمكنك إضافة إعلان واحد فقط لمزرعتك الآن.
+                    </div>
+                    <button class="btn btn-primary" onclick="showAddForm()">➕ إضافة إعلان مزرعتك الآن</button>
+                </div>
+
+                <div id="myFarmDisplay" class="hidden">
+                    <h3 class="section-title">🏡 إعلان مزرعتك الحالي:</h3>
+                    
+                    <div class="my-farm-card">
+                        <img id="myFarmImg" src="" alt="صورة المزرعة الرئيسية" class="farm-hero-image" onerror="handleImageError(this)">
+                        
+                        <div class="farm-details-body">
+                            <h2 id="myFarmTitle" style="color: var(--primary-dark); font-weight: 800; margin-bottom: 10px;"></h2>
+                            <p id="myFarmDescription" style="color: var(--text-light); white-space: pre-line;"></p>
+
+                            <div class="farm-meta-grid">
+                                <div>
+                                    <p><strong>📍 الموقع:</strong> <span id="myFarmLocation"></span></p>
+                                    <p><strong>👥 السعة:</strong> <span id="myFarmCapacity"></span></p>
+                                </div>
+                                <div>
+                                    <p><strong>💰 السعر الأساسي (نهار):</strong> <span id="myFarmPrice"></span> د.أ</p>
+                                    <p><strong>💬 واتساب الحجز:</strong> <span id="myFarmWhatsapp"></span></p>
+                                </div>
+                            </div>
+
+                            <div class="btn-group">
+                                <button class="btn btn-secondary" onclick="showEditForm()">✏️ تعديل بيانات المزرعة</button>
+                                <button class="btn btn-danger" onclick="deleteMyFarm()">🗑️ حذف الإعلان</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- نموذج إضافة / تعديل المزرعة -->
+            <div id="farmFormSection" class="farm-form-section hidden">
+                <h3 class="section-title" id="formTitle">📝 إضافة مزرعتك</h3>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>اسم المزرعة *</label>
+                        <input type="text" id="farmName" placeholder="مثال: شاليه نايا المميز">
+                    </div>
+                    <div class="form-group">
+                        <label>الموقع بالتفصيل *</label>
+                        <input type="text" id="farmLocation" placeholder="مثال: البحر الميت - شاطئ عمان السياحي">
+                    </div>
+                    <div class="form-group">
+                        <label>المحافظة *</label>
+                        <select id="farmRegion">
+                            <option value="">اختر المحافظة</option>
+                            <option value="عمان">عمان</option>
+                            <option value="البلقاء">البلقاء</option>
+                            <option value="جرش">جرش</option>
+                            <option value="عجلون">عجلون</option>
+                            <option value="إربد">إربد</option>
+                            <option value="مادبا">مادبا</option>
+                            <option value="العقبة">العقبة</option>
+                            <option value="الزرقاء">الزرقاء</option>
+                            <option value="الكرك">الكرك</option>
+                            <option value="الطفيلة">الطفيلة</option>
+                            <option value="معان">معان</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>السعة (عدد الأشخاص)</label>
+                        <input type="text" id="farmCapacity" placeholder="مثال: 15-20 شخص">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار الأحد-خميس (د.أ)</label>
+                        <input type="number" id="priceDay" placeholder="70">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل الأحد-خميس (د.أ)</label>
+                        <input type="number" id="priceNight" placeholder="50">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار الجمعة (د.أ)</label>
+                        <input type="number" id="priceFriDay" placeholder="150">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل الجمعة (د.أ)</label>
+                        <input type="number" id="priceFriNight" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر نهار السبت (د.أ)</label>
+                        <input type="number" id="priceSatDay" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر ليل السبت (د.أ)</label>
+                        <input type="number" id="priceSatNight" placeholder="80">
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الواتساب للحجوزات</label>
+                        <input type="text" id="farmWhatsapp" disabled style="background: #e9eceb; cursor: not-allowed;" title="يتم ربطه برقم حسابك تلقائياً">
+                    </div>
+                    
+                    <div class="form-group full">
+                        <label>وصف تفصيلي للمزرعة *</label>
+                        <textarea id="farmDescription" placeholder="اكتب وصف المزرعة بدقة، المساحة، نوع المسبح، الخ..."></textarea>
+                    </div>
+                    <div class="form-group full">
+                        <label>الميزات والخدمات (افصل بين كل ميزة بفاصلة)</label>
+                        <input type="text" id="farmFeatures" placeholder="مسبح خاص، شواية، ألعاب أطفال، تكييف، حديقة واسعة">
+                    </div>
+                </div>
+
+                <div class="form-group full" style="margin-top: 20px;">
+                    <label>📸 صور المزرعة (الحد الأقصى 20 صورة)</label>
+                    <div class="image-upload-area" onclick="document.getElementById('imageInput').click()">
+                        <div style="font-size: 2.5em;">📁</div>
+                        <p style="font-weight: 700; color: var(--primary-dark); margin: 5px 0;">اضغط هنا لاختيار ورفع الصور</p>
+                        <p style="color: var(--text-light); font-size: 0.9em;">الصورة الأولى المرفوعة ستصبح الصورة الرئيسية للإعلان</p>
+                        <input type="file" id="imageInput" multiple accept="image/*" style="display: none;" onchange="previewImages(event)">
+                    </div>
+                    <div class="image-preview-grid" id="imagePreview"></div>
+                </div>
+
+                <div id="saveStatus"></div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="saveFarm()" id="saveBtn">💾 حفظ الإعلان ونشره</button>
+                    <button class="btn btn-secondary" onclick="cancelForm()">🔄 إلغاء</button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- استدعاء ملف الاتصال المشترك بقاعدة البيانات -->
+    <script src="js/farm-data.js"></script>
+    <script>
+        let currentMode = 'login'; // 'login' or 'register'
+        let currentUser = null;
+        let ownerWhatsapp = '';
+        let myFarm = null;
+        let isEditing = false;
+        let selectedFilesBase64 = [];
+
+        // تفعيل مراقب تسجيل الدخول الخاص بـ Supabase
+        sbClient.auth.onAuthStateChange((event, session) => {
+            if (session) {
+                currentUser = session.user;
+                ownerWhatsapp = currentUser.user_metadata.whatsapp || currentUser.email.split('@')[0];
+                const ownerName = currentUser.user_metadata.full_name || ownerWhatsapp;
+                document.getElementById('welcomeMsg').innerText = `مرحباً ${ownerName}!`;
+                document.getElementById('ownerWhatsappDisplay').innerText = `رقم الواتساب المسجل: ${ownerWhatsapp}`;
+                document.getElementById('farmWhatsapp').value = ownerWhatsapp;
+
+                document.getElementById('authView').classList.add('hidden');
+                document.getElementById('dashboardView').classList.remove('hidden');
+
+                loadOwnerFarm();
+            } else {
+                currentUser = null;
+                ownerWhatsapp = '';
+                myFarm = null;
+                document.getElementById('authView').classList.remove('hidden');
+                document.getElementById('dashboardView').classList.add('hidden');
+            }
+        });
+
+        function translateAuthError(message) {
+            if (!message) return 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.';
+            const errors = {
+                'Invalid login credentials': 'البريد/رقم الهاتف أو كلمة المرور غير صحيحة.',
+                'Email not confirmed': 'حسابك غير مفعّل بعد. إذا أنشأت حساباً للتو، جرّب تسجيل الدخول مرة أخرى.',
+                'User already registered': 'هذا البريد مسجّل مسبقاً. استخدم «تسجيل دخول» بدلاً من إنشاء حساب جديد.',
+                'Password should be at least 6 characters': 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.',
+                'Signup requires a valid password': 'يرجى إدخال كلمة مرور صالحة (6 أحرف على الأقل).',
+                'Unable to validate email address: invalid format': 'صيغة البريد الإلكتروني غير صحيحة.',
+                'Email rate limit exceeded': 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.'
+            };
+            for (const [key, value] of Object.entries(errors)) {
+                if (message.includes(key)) return value;
+            }
+            return message;
+        }
+
+        function switchAuthTab(tab) {
+            currentMode = tab;
+            document.getElementById('tabLogin').classList.remove('active');
+            document.getElementById('tabRegister').classList.remove('active');
+            document.getElementById('policyContainer').classList.add('hidden');
+            document.getElementById('loginFields').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('registerFields').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('confirmPasswordGroup').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('authStatus').className = '';
+            document.getElementById('authStatus').innerText = '';
+
+            if (tab === 'login') {
+                document.getElementById('tabLogin').classList.add('active');
+                document.getElementById('authSubmitBtn').innerText = 'تسجيل الدخول';
+                document.getElementById('authPassword').autocomplete = 'current-password';
+            } else {
+                document.getElementById('tabRegister').classList.add('active');
+                document.getElementById('policyContainer').classList.remove('hidden');
+                document.getElementById('authSubmitBtn').innerText = 'إنشاء حساب والدخول';
+                document.getElementById('authPassword').autocomplete = 'new-password';
+            }
+        }
+
+        function setStatus(id, msg, type) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.className = `status-msg status-${type}`;
+                el.innerHTML = msg;
+            }
+        }
+
+        function cleanPhoneNumber(countryCode, phone) {
+            let num = phone.replace(/\D/g, '');
+            if (num.startsWith('0')) {
+                num = num.substring(1);
+            }
+            const cleanCode = countryCode.replace('+', '');
+            return cleanCode + num;
+        }
+
+        function buildVirtualEmail(cleanPhone) {
+            return cleanPhone + '@farmowner.com';
+        }
+
+        function resolveLoginEmail(loginId, countryCode) {
+            const trimmed = loginId.trim();
+            if (trimmed.includes('@')) {
+                return trimmed.toLowerCase();
+            }
+            const cleanPhone = cleanPhoneNumber(countryCode, trimmed);
+            return buildVirtualEmail(cleanPhone);
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        async function handleAuth() {
+            if (currentMode === 'login') {
+                await handleLogin();
+            } else {
+                await handleRegister();
+            }
+        }
+
+        async function handleLogin() {
+            const loginId = document.getElementById('authLoginId').value.trim();
+            const countryCode = document.getElementById('authCountryCode').value;
+            const password = document.getElementById('authPassword').value;
+            const statusId = 'authStatus';
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            if (!loginId || !password) {
+                setStatus(statusId, '❌ يرجى تعبئة البريد/رقم الهاتف وكلمة المرور.', 'error');
+                return;
+            }
+
+            const email = resolveLoginEmail(loginId, countryCode);
+            submitBtn.disabled = true;
+            setStatus(statusId, '<span class="spinner"></span> جاري تسجيل الدخول...', 'success');
+
+            const { error } = await sbClient.auth.signInWithPassword({ email, password });
+
+            submitBtn.disabled = false;
+
+            if (error) {
+                setStatus(statusId, '❌ ' + translateAuthError(error.message), 'error');
+            } else {
+                setStatus(statusId, '✅ تم تسجيل الدخول بنجاح!', 'success');
+            }
+        }
+
+        async function handleRegister() {
+            const ownerName = document.getElementById('authOwnerName').value.trim();
+            const email = document.getElementById('authEmail').value.trim().toLowerCase();
+            const whatsappCode = document.getElementById('authWhatsappCode').value;
+            const whatsappPhone = document.getElementById('authWhatsappPhone').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const passwordConfirm = document.getElementById('authPasswordConfirm').value;
+            const statusId = 'authStatus';
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            if (!ownerName || !email || !whatsappPhone || !password || !passwordConfirm) {
+                setStatus(statusId, '❌ يرجى تعبئة جميع الحقول المطلوبة.', 'error');
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                setStatus(statusId, '❌ يرجى إدخال بريد إلكتروني صحيح.', 'error');
+                return;
+            }
+
+            if (whatsappPhone.replace(/\D/g, '').length < 7) {
+                setStatus(statusId, '❌ يرجى إدخال رقم واتساب صالح.', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                setStatus(statusId, '❌ كلمة المرور يجب أن تكون 6 أحرف على الأقل.', 'error');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                setStatus(statusId, '❌ كلمتا المرور غير متطابقتين.', 'error');
+                return;
+            }
+
+            const agreed = document.getElementById('policyAgreement').checked;
+            if (!agreed) {
+                setStatus(statusId, '❌ يجب الموافقة على شروط نشر الإعلان.', 'error');
+                return;
+            }
+
+            const cleanPhone = cleanPhoneNumber(whatsappCode, whatsappPhone);
+
+            submitBtn.disabled = true;
+            setStatus(statusId, '<span class="spinner"></span> جاري إنشاء حسابك...', 'success');
+
+            const { data, error } = await sbClient.auth.signUp({
+                email: email,
+                password: password,
+                options: {
+                    data: {
+                        whatsapp: cleanPhone,
+                        full_name: ownerName
+                    }
+                }
+            });
+
+            if (error) {
+                submitBtn.disabled = false;
+                setStatus(statusId, '❌ ' + translateAuthError(error.message), 'error');
+                return;
+            }
+
+            if (data.session) {
+                submitBtn.disabled = false;
+                setStatus(statusId, '✅ تم إنشاء حسابك وتسجيل دخولك بنجاح!', 'success');
+                return;
+            }
+
+            setStatus(statusId, '<span class="spinner"></span> جاري تسجيل دخولك تلقائياً...', 'success');
+
+            const { error: loginError } = await sbClient.auth.signInWithPassword({ email, password });
+
+            submitBtn.disabled = false;
+
+            if (loginError) {
+                setStatus(statusId, '✅ تم إنشاء حسابك! ' + translateAuthError(loginError.message) + ' يمكنك الآن تسجيل الدخول بالبريد وكلمة المرور.', 'success');
+                switchAuthTab('login');
+                document.getElementById('authLoginId').value = email;
+                document.getElementById('authPassword').value = '';
+                document.getElementById('authPasswordConfirm').value = '';
+            } else {
+                setStatus(statusId, '✅ تم إنشاء حسابك وتسجيل دخولك بنجاح!', 'success');
+            }
+        }
+
+        async function handleLogout() {
+            await sbClient.auth.signOut();
+        }
+
+        // جلب الإعلان الحالي المرتبط بواتساب المالك
+        async function loadOwnerFarm() {
+            document.getElementById('loadingFarms').classList.remove('hidden');
+            document.getElementById('noFarmsSection').classList.add('hidden');
+            document.getElementById('myFarmDisplay').classList.add('hidden');
+            document.getElementById('farmFormSection').classList.add('hidden');
+
+            try {
+                const { data, error } = await sbClient
+                    .from('farms')
+                    .select('*')
+                    .eq('whatsapp', ownerWhatsapp);
+
+                if (error) throw error;
+
+                document.getElementById('loadingFarms').classList.add('hidden');
+
+                if (data && data.length > 0) {
+                    // المالك لديه مزرعة بالفعل (الحد الأقصى هو إعلان واحد)
+                    myFarm = normalizeFarm(data[0]);
+                    
+                    document.getElementById('myFarmTitle').innerText = myFarm.name;
+                    document.getElementById('myFarmDescription').innerText = myFarm.description;
+                    document.getElementById('myFarmLocation').innerText = `${myFarm.location} - ${myFarm.region}`;
+                    document.getElementById('myFarmCapacity').innerText = myFarm.capacity || 'غير محدد';
+                    document.getElementById('myFarmPrice').innerText = myFarm.price_day || 'غير محدد';
+                    document.getElementById('myFarmWhatsapp').innerText = myFarm.whatsapp;
+                    document.getElementById('myFarmImg').src = toDeployUrl(myFarm.main_image);
+
+                    document.getElementById('myFarmDisplay').classList.remove('hidden');
+                } else {
+                    // المالك ليس لديه مزرعة
+                    myFarm = null;
+                    document.getElementById('noFarmsSection').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loadingFarms').innerHTML = `<p class="status-msg status-error">❌ فشل تحميل البيانات: ${err.message}</p>`;
+            }
+        }
+
+        function showAddForm() {
+            isEditing = false;
+            document.getElementById('formTitle').innerText = '➕ إضافة إعلان مزرعتك';
+            resetFormFields();
+            
+            document.getElementById('farmStatusSection').classList.add('hidden');
+            document.getElementById('farmFormSection').classList.remove('hidden');
+        }
+
+        function showEditForm() {
+            if (!myFarm) return;
+            isEditing = true;
+            document.getElementById('formTitle').innerText = '✏️ تعديل إعلان مزرعتك';
+            
+            document.getElementById('farmName').value = myFarm.name;
+            document.getElementById('farmLocation').value = myFarm.location;
+            document.getElementById('farmRegion').value = myFarm.region;
+            document.getElementById('farmCapacity').value = myFarm.capacity;
+            document.getElementById('priceDay').value = myFarm.price_day || '';
+            document.getElementById('priceNight').value = myFarm.price_night || '';
+            document.getElementById('priceFriDay').value = myFarm.price_fri_day || '';
+            document.getElementById('priceFriNight').value = myFarm.price_fri_night || '';
+            document.getElementById('priceSatDay').value = myFarm.price_sat_day || '';
+            document.getElementById('priceSatNight').value = myFarm.price_sat_night || '';
+            document.getElementById('farmDescription').value = myFarm.description;
+            document.getElementById('farmFeatures').value = (myFarm.features || []).join(', ');
+
+            // عرض المعاينة الحالية للصور
+            document.getElementById('imagePreview').innerHTML = (myFarm.images || []).map(img => 
+                `<img src="${toDeployUrl(img)}" onerror="handleImageError(this)">`
+            ).join('');
+
+            document.getElementById('farmStatusSection').classList.add('hidden');
+            document.getElementById('farmFormSection').classList.remove('hidden');
+        }
+
+        function cancelForm() {
+            document.getElementById('farmFormSection').classList.add('hidden');
+            document.getElementById('farmStatusSection').classList.remove('hidden');
+            resetFormFields();
+        }
+
+        function resetFormFields() {
+            document.querySelectorAll('#farmFormSection input:not([disabled]), #farmFormSection textarea, #farmFormSection select').forEach(el => {
+                el.value = '';
+            });
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('imageInput').value = '';
+            selectedFilesBase64 = [];
+            document.getElementById('saveStatus').className = '';
+            document.getElementById('saveStatus').innerText = '';
+        }
+
+        function previewImages(event) {
+            const files = Array.from(event.target.files || []);
+            const preview = document.getElementById('imagePreview');
+            preview.innerHTML = '';
+            selectedFilesBase64 = [];
+
+            const maxFiles = Math.min(files.length, 20);
+            let loaded = 0;
+            const results = new Array(maxFiles);
+
+            for (let i = 0; i < maxFiles; i++) {
+                const reader = new FileReader();
+                const index = i;
+                reader.onload = function(e) {
+                    results[index] = e.target.result;
+                    loaded++;
+                    if (loaded === maxFiles) {
+                        selectedFilesBase64 = results.filter(Boolean);
+                        preview.innerHTML = selectedFilesBase64.map((src, idx) =>
+                            `<img src="${src}" alt="صورة ${idx + 1}">`
+                        ).join('');
+                    }
+                };
+                reader.readAsDataURL(files[i]);
+            }
+        }
+
+        async function getFormImageData() {
+            const fileInput = document.getElementById('imageInput');
+            const files = Array.from(fileInput.files || []);
+
+            if (files.length > 0) {
+                setStatus('saveStatus', '<span class="spinner"></span> جاري رفع الصور الخاصة بك على الخادم...', 'success');
+                const urls = await uploadAllImages(files);
+                return { images: urls, main_image: urls[0] };
+            }
+
+            // إذا كنا نقوم بالتعديل ولم يرفع صوراً جديدة
+            if (isEditing && myFarm) {
+                return { images: myFarm.images || [], main_image: myFarm.main_image || '' };
+            }
+
+            return { images: [], main_image: '' };
+        }
+
+        async function saveFarm() {
+            const name = document.getElementById('farmName').value.trim();
+            const location = document.getElementById('farmLocation').value.trim();
+            const region = document.getElementById('farmRegion').value;
+            const description = document.getElementById('farmDescription').value.trim();
+
+            if (!name || !location || !region || !description) {
+                setStatus('saveStatus', '❌ يرجى تعبئة كافة الحقول الإجبارية المميزة بنجمة (*).', 'error');
+                return;
+            }
+
+            // تحقق إضافي في حالة الإضافة الجديدة لمنع اختراق الحد المسموح
+            if (!isEditing) {
+                // نعيد جلب البيانات للتأكد من عدم وجود إعلانات سابقة
+                const { data } = await sbClient.from('farms').select('id').eq('whatsapp', ownerWhatsapp);
+                if (data && data.length > 0) {
+                    setStatus('saveStatus', '❌ عذراً، لا يمكنك إضافة أكثر من إعلان واحد لكل حساب شريك.', 'error');
+                    return;
+                }
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '⏳ جاري الحفظ...';
+
+            try {
+                const imageData = await getFormImageData();
+
+                const farmData = {
+                    name,
+                    location,
+                    region,
+                    capacity: document.getElementById('farmCapacity').value.trim(),
+                    price_day: parseInt(document.getElementById('priceDay').value) || 0,
+                    price_night: parseInt(document.getElementById('priceNight').value) || 0,
+                    price_fri_day: parseInt(document.getElementById('priceFriDay').value) || 0,
+                    price_fri_night: parseInt(document.getElementById('priceFriNight').value) || 0,
+                    price_sat_day: parseInt(document.getElementById('priceSatDay').value) || 0,
+                    price_sat_night: parseInt(document.getElementById('priceSatNight').value) || 0,
+                    whatsapp: ownerWhatsapp,
+                    description,
+                    features: document.getElementById('farmFeatures').value.split(/[,،]/).map(f => f.trim()).filter(Boolean),
+                    images: imageData.images,
+                    main_image: imageData.main_image
+                };
+
+                if (isEditing && myFarm) {
+                    await updateFarmInSupabase(myFarm.id, farmData, myFarm.images);
+                    setStatus('saveStatus', '✅ تم تحديث إعلان مزرعتك بنجاح!', 'success');
+                } else {
+                    await addFarmToSupabase(farmData);
+                    setStatus('saveStatus', '✅ تم إضافة ونشر إعلان مزرعتك بنجاح!', 'success');
+                }
+
+                resetFormFields();
+                setTimeout(() => {
+                    cancelForm();
+                    loadOwnerFarm();
+                }, 1000);
+
+            } catch (err) {
+                console.error(err);
+                setStatus('saveStatus', '❌ فشل في حفظ البيانات: ' + err.message, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 حفظ الإعلان ونشره';
+            }
+        }
+
+        async function deleteMyFarm() {
+            if (!myFarm) return;
+            if (!confirm('🚨 هل أنت متأكد تماماً من حذف إعلان مزرعتك بالكامل وصورها؟ لا يمكن التراجع عن هذا الإجراء.')) return;
+
+            try {
+                setStatus('loadingFarms', '<span class="spinner"></span> جاري حذف الإعلان وتنظيف الصور من الخادم...', 'success');
+                document.getElementById('loadingFarms').classList.remove('hidden');
+                document.getElementById('myFarmDisplay').classList.add('hidden');
+
+                await deleteFarmFromSupabase(myFarm.id, myFarm.images);
+                myFarm = null;
+                
+                loadOwnerFarm();
+            } catch (err) {
+                console.error(err);
+                alert('❌ تعذر حذف الإعلان: ' + err.message);
+                loadOwnerFarm();
+            }
+        }
+    </script>
+
+</body>
+</html>
