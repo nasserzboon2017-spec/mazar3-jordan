@@ -321,10 +321,9 @@ function showFarmDetails(farmId) {
             
             // 3. صور الاستوديو أسفل الميزات
             galleryHtml +
-            
             // زر الواتساب للتواصل
-            (farm.whatsapp ? '<a href="https://wa.me/' + escapeHtml(farm.whatsapp) + '" class="btn btn-whatsapp" target="_blank" style="margin-top:25px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.1em;box-shadow:0 4px 15px rgba(37, 211, 102, 0.2);">💬 تواصل للحجز عبر واتساب</a>' : '') +
-        '</div>';
+(farm.whatsapp ? '<a href="https://wa.me/' + escapeHtml(farm.whatsapp) + '?text=' + encodeURIComponent('مرحبا يا غالي، شفت مزرعتك على منصة مزارع الأردن وحابب أستفسر عن السعر وتفاصيل الحجز؟') + '" class="btn btn-whatsapp" target="_blank" style="margin-top:25px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.1em;box-shadow:0 4px 15px rgba(37, 211, 102, 0.2);">💬 تواصل للحجز عبر واتساب</a>' : '') +
+'</div>';
     modal.className = 'modal-overlay';
     modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
     document.body.appendChild(modal);
